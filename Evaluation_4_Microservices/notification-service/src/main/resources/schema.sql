@@ -1,0 +1,11 @@
+DROP TABLE IF EXISTS notification;
+
+CREATE TABLE notification (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  commande_ref VARCHAR(100) NOT NULL UNIQUE,
+  statut VARCHAR(40) NOT NULL,
+  client_nom VARCHAR(120),
+  message VARCHAR(255),
+  montant_total DECIMAL(10,2) NOT NULL,
+  cree_le TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

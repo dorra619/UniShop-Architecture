@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_unishop_commande"
+                  targetNamespace="http://unishop.tn/soa"
+                  exporter="Camunda Modeler (compatible Camunda 7)"
+                  exporterVersion="5.0.0">
+
+  <bpmn:process id="unishop_commande" name="Orchestration commande UniShop"
+                isExecutable="true" camunda:historyTimeToLive="P30D">
+
+    <bpmn:startEvent id="start_commande" name="Demande de commande reçue">
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="produitId" label="Identifiant produit" type="long"/>
+          <camunda:formField id="nom" label="Nom du client" type="string"/>
+          <camunda:formField id="email" label="E-mail du client" type="string"/>
+          <camunda:formField id="quantite" label="Quantité" type="long"/>
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>flow_start_verifier</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:sequenceFlow id="flow_start_verifier" sourceRef="start_commande" targetRef="verifier_produit"/>
+
+    <bpmn:serviceTask id="verifier_produit" name="Vérifier le produit (GET /api/produits/{id})"
+                      camunda:delegateExpression="${verifierProduitDelegate}">
+      <bpmn:incoming>flow_start_verifier</bpmn:incoming>
+      <bpmn:outgoing>flow_verifier_gateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:sequenceFlow id="flow_verifier_gateway" sourceRef="verifier_produit" targetRef="gateway_stock"/>
+
+    <bpmn:exclusiveGateway id="gateway_stock" name="Stock suffisant ?" default="flow_gateway_refuser">
+      <bpmn:incoming>flow_verifier_gateway</bpmn:incoming>
+      <bpmn:outgoing>flow_gateway_accepter</bpmn:outgoing>
+      <bpmn:outgoing>flow_gateway_refuser</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:sequenceFlow id="flow_gateway_accepter" name="oui" sourceRef="gateway_stock" targetRef="passer_commande">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${stock >= quantite}]]></bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:sequenceFlow id="flow_gateway_refuser" name="non (défaut)" sourceRef="gateway_stock" targetRef="refuser_commande"/>
+
+    <bpmn:serviceTask id="passer_commande" name="Passer commande (POST /api/commandes)"
+                      camunda:delegateExpression="${passerCommandeDelegate}">
+      <bpmn:incoming>flow_gateway_accepter</bpmn:incoming>
+      <bpmn:outgoing>flow_accepter_notifier</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="refuser_commande" name="Refuser (règle métier)"
+                      camunda:delegateExpression="${refuserCommandeDelegate}">
+      <bpmn:incoming>flow_gateway_refuser</bpmn:incoming>
+      <bpmn:outgoing>flow_refuser_notifier</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:sequenceFlow id="flow_accepter_notifier" sourceRef="passer_commande" targetRef="notifier_resultat"/>
+    <bpmn:sequenceFlow id="flow_refuser_notifier" sourceRef="refuser_commande" targetRef="notifier_resultat"/>
+
+    <bpmn:serviceTask id="notifier_resultat" name="Notifier le résultat"
+                      camunda:delegateExpression="${notifierResultatDelegate}">
+      <bpmn:incoming>flow_accepter_notifier</bpmn:incoming>
+      <bpmn:incoming>flow_refuser_notifier</bpmn:incoming>
+      <bpmn:outgoing>flow_notifier_end</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:sequenceFlow id="flow_notifier_end" sourceRef="notifier_resultat" targetRef="end_processus"/>
+
+    <bpmn:endEvent id="end_processus" name="Fin du processus">
+      <bpmn:incoming>flow_notifier_end</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_unishop_commande">
+    <bpmndi:BPMNPlane id="BPMNPlane_unishop_commande" bpmnElement="unishop_commande">
+
+      <bpmndi:BPMNShape id="Shape_start_commande" bpmnElement="start_commande">
+        <dc:Bounds x="120" y="152" width="36" height="36"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="85" y="195" width="106" height="28"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_verifier_produit" bpmnElement="verifier_produit">
+        <dc:Bounds x="220" y="136" width="160" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_gateway_stock" bpmnElement="gateway_stock" isMarkerVisible="true">
+        <dc:Bounds x="440" y="145" width="50" height="50"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="411" y="202" width="108" height="28"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_passer_commande" bpmnElement="passer_commande">
+        <dc:Bounds x="570" y="60" width="180" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_refuser_commande" bpmnElement="refuser_commande">
+        <dc:Bounds x="570" y="220" width="180" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_notifier_resultat" bpmnElement="notifier_resultat">
+        <dc:Bounds x="820" y="140" width="160" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_end_processus" bpmnElement="end_processus">
+        <dc:Bounds x="1040" y="152" width="36" height="36"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="1005" y="195" width="106" height="26"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Edge_flow_start_verifier" bpmnElement="flow_start_verifier">
+        <di:waypoint x="156" y="170"/><di:waypoint x="220" y="170"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_verifier_gateway" bpmnElement="flow_verifier_gateway">
+        <di:waypoint x="380" y="170"/><di:waypoint x="440" y="170"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_gateway_accepter" bpmnElement="flow_gateway_accepter">
+        <di:waypoint x="490" y="158"/><di:waypoint x="530" y="100"/><di:waypoint x="570" y="100"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="500" y="108" width="30" height="18"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_gateway_refuser" bpmnElement="flow_gateway_refuser">
+        <di:waypoint x="490" y="182"/><di:waypoint x="530" y="260"/><di:waypoint x="570" y="260"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="497" y="228" width="66" height="18"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_accepter_notifier" bpmnElement="flow_accepter_notifier">
+        <di:waypoint x="750" y="100"/><di:waypoint x="790" y="100"/>
+        <di:waypoint x="790" y="170"/><di:waypoint x="820" y="170"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_refuser_notifier" bpmnElement="flow_refuser_notifier">
+        <di:waypoint x="750" y="260"/><di:waypoint x="790" y="260"/>
+        <di:waypoint x="790" y="190"/><di:waypoint x="820" y="190"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_notifier_end" bpmnElement="flow_notifier_end">
+        <di:waypoint x="980" y="170"/><di:waypoint x="1040" y="170"/>
+      </bpmndi:BPMNEdge>
+
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

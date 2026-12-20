@@ -1,0 +1,16 @@
+DROP TABLE IF EXISTS commande;
+
+CREATE TABLE commande (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  reference VARCHAR(100) NOT NULL UNIQUE,
+  client_nom VARCHAR(120) NOT NULL,
+  client_email VARCHAR(180) NOT NULL,
+  produit_id INT NOT NULL,
+  produit_nom VARCHAR(120) NOT NULL,
+  quantite INT NOT NULL,
+  montant_total DECIMAL(10,2) NOT NULL,
+  statut VARCHAR(40) NOT NULL,
+  motif VARCHAR(255) NOT NULL DEFAULT '',
+  notification_envoyee BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

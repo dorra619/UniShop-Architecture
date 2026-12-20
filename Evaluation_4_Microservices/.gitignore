@@ -1,0 +1,14 @@
+# Build Maven
+**/target/
+*.jar
+*.jar.original
+
+# IDE / systeme
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Les preuves sous Tests/ et Captures/ sont volontairement conservees.
+# Elles font partie des livrables et ne sont pas ignorees.
